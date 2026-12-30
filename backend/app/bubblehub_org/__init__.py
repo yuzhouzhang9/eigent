@@ -13,6 +13,11 @@
 # ========= Copyright 2025-2026 @ Eigent.ai All Rights Reserved. =========
 """BubbleHub Organizational Multi-Human, Sequential Relay, Semantic Quota Routing & Task DAG Extension."""
 
+from app.bubblehub_org.auto_loop_engine import (
+    GoalEvolutionLoopManager,
+    GoalLoopState,
+    SilentKernelLoop,
+)
 from app.bubblehub_org.multi_human_twins import (
     AgentCategory,
     HumanPrincipal,
@@ -40,6 +45,8 @@ __all__ = [
     "AgentCategory",
     "ContractHandshake",
     "EdgeKind",
+    "GoalEvolutionLoopManager",
+    "GoalLoopState",
     "GroupAction",
     "HumanPrincipal",
     "ModelTier",
@@ -50,5 +57,6 @@ __all__ = [
     "ReviewVerdict",
     "SemanticQuotaRouter",
     "SequentialRelayGroup",
+    "SilentKernelLoop",
     "extract_group_actions",
 ]

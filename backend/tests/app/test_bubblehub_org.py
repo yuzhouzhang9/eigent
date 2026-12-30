@@ -209,6 +209,40 @@ class TestBubbleHubOrgForEigent(unittest.TestCase):
         self.assertTrue(r3["circuit_open"])
         self.assertEqual(dag.nodes["S2"].status, "circuit_open")
 
+    def test_two_tier_auto_loop_silent_kernel_and_goal_evolution(self) -> None:
+        from app.bubblehub_org import GoalEvolutionLoopManager, GoalLoopState, SilentKernelLoop
+
+        sk = SilentKernelLoop()
+        sk.register_probe("memory", "Memory Kernel", lambda: {"ok": True, "summary": "ok"})
+        sk.register_probe("hands", "Hands Kernel", lambda: {"ok": False, "summary": "pool degraded"})
+        t = sk.tick()
+        self.assertEqual(t["llm_tokens_used"], 0)
+        self.assertFalse(t["all_green"])
+        self.assertEqual(len(t["alerts"]), 1)
+
+        mgr = GoalEvolutionLoopManager()
+        mgr.register(GoalLoopState("loop_perf", "Kernel Perf", "Reach 20x", target_metric=20.0, interval_sec=60.0, max_stagnant_rounds=2))
+        # Busy hands -> sleeps at 0 LLM cost
+        s0 = mgr.run_round("loop_perf", executor_fn=lambda s: {"ok": True}, verifier_fn=lambda s: {"passed": True, "metric": 10.0}, now=100.0, has_free_hand=False)
+        self.assertTrue(s0["skipped"])
+
+        # Round 1 improves to 12.0x; Rounds 2-3 stagnant -> circuit_open + independent critique
+        critiques: list[str] = []
+        r1 = mgr.run_round("loop_perf", executor_fn=lambda s: {"ok": True}, verifier_fn=lambda s: {"passed": True, "metric": 12.0}, now=100.0)
+        self.assertTrue(r1["improved"])
+        r2 = mgr.run_round("loop_perf", executor_fn=lambda s: {"ok": True}, verifier_fn=lambda s: {"passed": True, "metric": 12.0}, now=200.0)
+        self.assertFalse(r2["tripped"])
+        r3 = mgr.run_round(
+            "loop_perf",
+            executor_fn=lambda s: {"ok": True},
+            verifier_fn=lambda s: {"passed": True, "metric": 12.0},
+            evaluator_fn=lambda s, ctx: critiques.append("stagnant") or "stagnant",
+            now=300.0,
+        )
+        self.assertTrue(r3["tripped"])
+        self.assertEqual(r3["status"], "circuit_open")
+        self.assertEqual(len(critiques), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
