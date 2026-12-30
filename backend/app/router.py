@@ -23,6 +23,7 @@ from fastapi import Depends, FastAPI
 
 from app.auth import get_brain_auth_context
 from app.controller import (
+    bubblehub_org_controller,
     chat_controller,
     device_settings_controller,
     dispatch_controller,
@@ -176,6 +177,11 @@ def register_routers(app: FastAPI, prefix: str = "") -> None:
             "tags": ["workspace-git"],
             "description": "Authenticated local Space Git operations",
             "self_authenticated": True,
+        },
+        {
+            "router": bubblehub_org_controller.router,
+            "tags": ["BubbleHub Org"],
+            "description": "Multi-human equal identity, sequential relay, semantic quota routing and multi-graph task DAG",
         },
     ]
 
